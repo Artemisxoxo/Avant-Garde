@@ -5988,6 +5988,34 @@ button[style*="background: #0A0A0A"] { color: #FFFFFF !important; }
 
 
 <script>
+// ── Clean URLs: /coteauxdusorne, /producers, /national, /contact ──
+// Old Wix addresses keep working because each producer lives at the same path it had on Wix.
+// If an old Wix address used a different name, add it here: 'old-wix-path':'page-id'
+var URL_ALIASES={};
+var BASE_TITLE='Avant-Garde Wine & Spirits';
+function pageIdToPath(id){
+  if(!id||id==='home') return '/';
+  if(id==='portal') return '/login';            // never expose the portal by URL
+  return '/'+id.replace(/^producer-/,'');
+}
+function pathToPageId(path){
+  var seg=decodeURIComponent((path||'/').replace(/^\/+|\/+$/g,'')).toLowerCase();
+  if(!seg) return 'home';
+  if(URL_ALIASES[seg]) return URL_ALIASES[seg];
+  if(seg!=='portal' && document.getElementById('page-'+seg)) return seg;
+  if(document.getElementById('page-producer-'+seg)) return 'producer-'+seg;
+  return null;
+}
+function setPageTitle(id){
+  var t=BASE_TITLE, pg=document.getElementById('page-'+id);
+  var h=pg&&pg.querySelector('.producer-name-title');
+  if(h) t=h.textContent.trim()+' | '+BASE_TITLE;
+  else if(id==='producers') t='Our Producers | '+BASE_TITLE;
+  else if(id==='national') t='National Distribution | '+BASE_TITLE;
+  else if(id==='contact') t='Contact | '+BASE_TITLE;
+  else if(id==='login'||id==='portal') t='Client Portal | '+BASE_TITLE;
+  document.title=t;
+}
 function showPage(id,navEl,skipHistory){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.inner-nav-link').forEach(l=>l.classList.remove('active'));
@@ -5995,23 +6023,28 @@ function showPage(id,navEl,skipHistory){
   if(target){target.classList.add('active');}
   if(navEl)navEl.classList.add('active');
   window.scrollTo({top:0,behavior:'instant'});
+  setPageTitle(id);
   if(!skipHistory){
-    history.pushState({page:id},'',window.location.pathname+'#'+id);
+    history.pushState({page:id},'',pageIdToPath(id));
   }
 }
 
 // Handle browser back/forward buttons
 window.addEventListener('popstate',function(e){
-  var id=(e.state&&e.state.page)?e.state.page:'home';
+  var id=(e.state&&e.state.page)?e.state.page:(pathToPageId(location.pathname)||'home');
+  if(id==='portal') id='login';
   showPage(id,null,true);
 });
 
-// On load, check for hash in URL
+// On load: read the clean path (or an old #hash link) and open that page
 window.addEventListener('DOMContentLoaded',function(){
   var hash=window.location.hash.replace('#','');
-  var startPage=hash&&document.getElementById('page-'+hash)?hash:'home';
-  history.replaceState({page:startPage},'',window.location.pathname+(startPage!=='home'?'#'+startPage:''));
-  showPage(startPage,null,true);
+  var start=null;
+  if(hash && hash!=='portal' && document.getElementById('page-'+hash)) start=hash;
+  if(!start) start=pathToPageId(location.pathname);
+  if(!start) start='home';                       // unknown old address → homepage
+  history.replaceState({page:start},'',pageIdToPath(start));
+  showPage(start,null,true);
 });
 // Two portfolios, each with its own access code and catalog PDF
 var PORTFOLIOS={
