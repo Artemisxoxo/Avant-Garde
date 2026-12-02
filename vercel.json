@@ -1,0 +1,9 @@
+json
+{
+  "rewrites": [
+    {
+      "source": "/:slug([^/.]+)",
+      "destination": "/index.html"
+    }
+  ]
+}
